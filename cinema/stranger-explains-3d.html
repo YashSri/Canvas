@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stranger Explains — 3D Documentary Proof</title>
+  <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from "three";
+import { ExplainerStage } from "/core/runtime/stage.js";
+import { clamp, lerp, Easing, createRng, noise2D } from "/core/runtime/motion.js";
+const easeOutCubic = Easing.easeOutCubic;
+const easeInOutCubic = Easing.easeInOutCubic;
+import { createPhysicalWorld, PhysicalMaterials, drawMonumentType, getProceduralGrainTexture } from "/core/runtime/physical-world.js";
+
+const DUR = 12;
+const stage = new ExplainerStage({
+  id: "stranger-explains-3d",
+  title: "Stranger Explains — 3D Documentary",
+  bg: "#0B0D12",
+  fps: 30,
+  duration: DUR,
+  chapters: [
+    { title: "The Peak", start: 0, end: 4 },
+    { title: "The Drop", start: 4, end: 8.5 },
+    { title: "The Math", start: 8.5, end: 12 },
+  ],
+  events: [
+    { t: 0.2, sfx: "sub_drop", gain: 0.5 },
+    { t: 4.0, sfx: "shutter", gain: 0.45 },
+    { t: 8.5, sfx: "chime", gain: 0.35 },
+  ],
+});
+
+// Real Three.js PBR studio world: ACESFilmic + 2048x2048 PCFSoftShadowMap + PMREM IBL + FogExp2
+const world = createPhysicalWorld("noir-maquette", {
+  fov: 35,
+  exposure: 1.24,
+  fogDensity: 0.022,
+  shadowSpan: 13,
+  floorY: 0,
+  floorColor: "#141821",
+});
+const { scene, camera, sun, rim } = world;
+
+// Warm key + dramatic crimson accent bounce light
+const crimsonLight = new THREE.PointLight(0xe63946, 16, 18, 1.5);
+crimsonLight.position.set(4.5, 4.0, 2.5);
+scene.add(crimsonLight);
+
+const amberLight = new THREE.PointLight(0xf5b700, 14, 18, 1.5);
+amberLight.position.set(-4.2, 5.2, 3.2);
+scene.add(amberLight);
+
+// Ground architectural plinth + engraved subtle grid
+const plinth = new THREE.Mesh(
+  new THREE.BoxGeometry(11.4, 0.26, 6.2),
+  PhysicalMaterials.stone("#1B212D")
+);
+plinth.position.set(0, 0.13, 0);
+plinth.receiveShadow = true;
+plinth.castShadow = true;
+scene.add(plinth);
+
+const gridHelper = new THREE.GridHelper(11.2, 16, 0x334155, 0x1e293b);
+gridHelper.position.y = 0.266;
+scene.add(gridHelper);
+
+// Build procedural printed dossier canvas texture (sharp real filing card in 3D space!)
+function makeDossierTexture() {
+  const c = document.createElement("canvas");
+  c.width = 1024;
+  c.height = 1280;
+  const g = c.getContext("2d");
+
+  // Warm fibrous paper stock
+  g.fillStyle = "#EFEAE0";
+  g.fillRect(0, 0, c.width, c.height);
+
+  // Subtle paper fibers
+  const rng = createRng(404);
+  for (let i = 0; i < 1600; i++) {
+    const x = rng() * c.width;
+    const y = rng() * c.height;
+    g.fillStyle = rng() > 0.5 ? "rgba(120,108,88,0.06)" : "rgba(255,255,255,0.08)";
+    g.fillRect(x, y, 2 + rng() * 14, 1.5);
+  }
+
+  // Dark archival header bar
+  g.fillStyle = "#0F131A";
+  g.fillRect(64, 68, c.width - 128, 76);
+  g.fillStyle = "#F5B700";
+  g.font = "bold 28px 'Courier New', monospace";
+  g.fillText("COMPANIES HOUSE  //  FILING EXHIBIT A", 96, 116);
+
+  // Heading
+  g.fillStyle = "#14161C";
+  g.font = "bold 62px Georgia, serif";
+  g.fillText("Turnover Collapse", 68, 250);
+  g.fillStyle = "#5B6472";
+  g.font = "28px 'Courier New', monospace";
+  g.fillText("UK SUBSIDIARY  •  FY2023 → FY2024", 68, 304);
+
+  g.strokeStyle = "#C8C0B2";
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(68, 344);
+  g.lineTo(c.width - 68, 344);
+  g.stroke();
+
+  // Data rows
+  const rows = [
+    ["FY 2023 PEAK", "£112.2M", "#14161C"],
+    ["FY 2024 REPORTED", "£32.8M", "#B91C1C"],
+    ["YoY VARIANCE", "−71%", "#E63946"],
+    ["NET PROFIT DROP", "−90%+", "#B91C1C"],
+  ];
+  rows.forEach(([k, v, col], idx) => {
+    const ry = 430 + idx * 142;
+    if (idx === 2) {
+      g.fillStyle = "rgba(230,57,70,0.14)";
+      g.fillRect(58, ry - 52, c.width - 116, 108);
+    }
+    g.fillStyle = "#64748B";
+    g.font = "bold 26px 'Courier New', monospace";
+    g.fillText(k, 76, ry - 6);
+    g.fillStyle = col;
+    g.font = "bold 66px 'Helvetica Neue', Arial, sans-serif";
+    g.fillText(v, 76, ry + 54);
+    g.strokeStyle = "rgba(20,22,28,0.12)";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(76, ry + 78);
+    g.lineTo(c.width - 76, ry + 78);
+    g.stroke();
+  });
+
+  // Red stamp mark
+  g.save();
+  g.translate(740, 1045);
+  g.rotate(-0.16);
+  g.strokeStyle = "rgba(214,45,56,0.82)";
+  g.lineWidth = 8;
+  g.strokeRect(-180, -48, 360, 96);
+  g.fillStyle = "rgba(214,45,56,0.82)";
+  g.font = "bold 40px 'Courier New', monospace";
+  g.textAlign = "center";
+  g.fillText("VERIFIED", 0, 14);
+  g.restore();
+
+  // Footer
+  g.fillStyle = "#6B7280";
+  g.font = "22px 'Courier New', monospace";
+  g.fillText("STRANGER EXPLAINS  •  SOURCE ARCHIVE", 68, 1210);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+// 3D Filing Slab resting on pedestals (real cast shadow!)
+const dossierGroup = new THREE.Group();
+const slabMat = new THREE.MeshStandardMaterial({
+  map: makeDossierTexture(),
+  roughness: 0.72,
+  metalness: 0.04,
+  bumpMap: getProceduralGrainTexture("paper", 55),
+  bumpScale: 0.014,
+});
+const sideMat = PhysicalMaterials.stone("#D5CFC4");
+const dossierMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(2.9, 3.62, 0.11),
+  [sideMat, sideMat, sideMat, sideMat, slabMat, sideMat]
+);
+dossierMesh.castShadow = true;
+dossierMesh.receiveShadow = true;
+dossierGroup.add(dossierMesh);
+dossierGroup.position.set(-2.65, 2.22, -0.35);
+dossierGroup.rotation.y = 0.24;
+dossierGroup.rotation.x = -0.05;
+scene.add(dossierGroup);
+
+// 3D Architectural Revenue Monolith Columns (Peak $1.2B -> Collapse $300M!)
+const barSpecs = [
+  { x: 0.35, targetH: 1.55, label: "2022", mat: PhysicalMaterials.brushedMetal("#64748B", 0.72, 0.34) },
+  { x: 1.65, targetH: 4.15, label: "2023 PEAK", mat: PhysicalMaterials.brushedMetal("#F5B700", 0.88, 0.2) },
+  { x: 2.95, targetH: 2.05, label: "2024", mat: PhysicalMaterials.brushedMetal("#D94A53", 0.76, 0.28) },
+  { x: 4.25, targetH: 0.96, label: "2025–26", mat: PhysicalMaterials.brushedMetal("#991B1B", 0.78, 0.32) },
+];
+
+const bars = barSpecs.map((spec) => {
+  const geo = new THREE.BoxGeometry(0.88, 1, 0.88);
+  geo.translate(0, 0.5, 0); // pivot at bottom face!
+  const mesh = new THREE.Mesh(geo, spec.mat);
+  mesh.position.set(spec.x, 0.26, 0.35);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+
+  // Subtle metallic bevel cap
+  const cap = new THREE.Mesh(
+    new THREE.BoxGeometry(0.94, 0.06, 0.94),
+    PhysicalMaterials.brushedMetal("#F8FAFC", 0.9, 0.2)
+  );
+  cap.castShadow = true;
+  cap.position.set(spec.x, 0.32, 0.35);
+  scene.add(cap);
+
+  return { mesh, cap, spec };
+});
+
+// Subtle hovering dust motes catching light (depth cue!)
+const dustCount = 120;
+const dustRng = createRng(777);
+const dustPos = new Float32Array(dustCount * 3);
+const dustBase = [];
+for (let i = 0; i < dustCount; i++) {
+  const x = (dustRng() - 0.5) * 14;
+  const y = 0.6 + dustRng() * 6.4;
+  const z = (dustRng() - 0.5) * 8;
+  dustPos[i * 3] = x;
+  dustPos[i * 3 + 1] = y;
+  dustPos[i * 3 + 2] = z;
+  dustBase.push({ x, y, z, spd: 0.25 + dustRng() * 0.55, ph: dustRng() * 6.28 });
+}
+const dustGeo = new THREE.BufferGeometry();
+dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+const dustMat = new THREE.PointsMaterial({
+  color: 0xfde68a,
+  size: 0.045,
+  transparent: true,
+  opacity: 0.42,
+  depthWrite: false,
+});
+const dust = new THREE.Points(dustGeo, dustMat);
+scene.add(dust);
+
+// Film grain tile generated once for crisp 30fps organic cinema texture
+const grainCanvas = document.createElement("canvas");
+grainCanvas.width = 256;
+grainCanvas.height = 256;
+const gCtx = grainCanvas.getContext("2d");
+const gData = gCtx.createImageData(256, 256);
+const gRng = createRng(99);
+for (let i = 0; i < gData.data.length; i += 4) {
+  const v = 128 + (gRng() - 0.5) * 90;
+  gData.data[i] = v;
+  gData.data[i + 1] = v;
+  gData.data[i + 2] = v;
+  gData.data[i + 3] = 20;
+}
+gCtx.putImageData(gData, 0, 0);
+
+function drawCinemaPost(ctx, w, h, t) {
+  // Subtle optical vignette for lens falloff
+  const vig = ctx.createRadialGradient(w * 0.5, h * 0.46, w * 0.22, w * 0.5, h * 0.5, w * 0.72);
+  vig.addColorStop(0, "rgba(0,0,0,0)");
+  vig.addColorStop(1, "rgba(4,6,10,0.62)");
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle moving 30fps organic film grain
+  const ox = Math.floor(Math.abs(noise2D(t * 7.3, 1.9, 13)) * 200);
+  const oy = Math.floor(Math.abs(noise2D(2.7, t * 9.1, 29)) * 200);
+  ctx.save();
+  ctx.globalCompositeOperation = "overlay";
+  ctx.globalAlpha = 0.28;
+  for (let y = -oy; y < h; y += 256) {
+    for (let x = -ox; x < w; x += 256) {
+      ctx.drawImage(grainCanvas, x, y);
+    }
+  }
+  ctx.restore();
+}
+
+stage.render = function (t) {
+  const W = stage.w || stage.width || 1920;
+  const H = stage.h || stage.height || 1080;
+  const { ctx } = stage;
+
+  // Smooth cinematic camera choreography across 3 acts
+  let camX, camY, camZ, lookX, lookY, lookZ;
+  if (t < 4.2) {
+    const p = easeInOutCubic(t / 4.2);
+    camX = lerp(-4.2, -0.8, p);
+    camY = lerp(3.8, 3.4, p);
+    camZ = lerp(10.6, 11.8, p);
+    lookX = lerp(-1.1, 0.7, p);
+    lookY = lerp(2.25, 2.25, p);
+    lookZ = 0;
+  } else if (t < 8.4) {
+    const p = easeInOutCubic((t - 4.2) / 4.2);
+    camX = lerp(-0.8, 3.2, p);
+    camY = lerp(3.4, 4.1, p);
+    camZ = lerp(11.8, 10.6, p);
+    lookX = lerp(0.7, 1.75, p);
+    lookY = lerp(2.25, 2.15, p);
+    lookZ = 0.2;
+  } else {
+    const p = easeOutCubic((t - 8.4) / 3.6);
+    camX = lerp(3.2, 0.6, p);
+    camY = lerp(4.1, 3.55, p);
+    camZ = lerp(10.6, 12.2, p);
+    lookX = lerp(1.75, 0.55, p);
+    lookY = lerp(2.15, 2.0, p);
+    lookZ = 0;
+  }
+
+  // Subtle handheld breath
+  camX += Math.sin(t * 0.8) * 0.08;
+  camY += Math.cos(t * 0.6) * 0.05;
+  camera.position.set(camX, camY, camZ);
+  camera.lookAt(lookX, lookY, lookZ);
+
+  // Subtle key light sweep (volumetric feel on metal & stone)
+  sun.position.set(lerp(5, 11, t / DUR), 13.5, lerp(9, 6, t / DUR));
+  amberLight.intensity = 12 + Math.sin(t * 1.4) * 2.5;
+  crimsonLight.intensity = t > 4.0 ? 22 + Math.sin(t * 2.2) * 4 : 8;
+
+  // Dossier float & settle
+  dossierGroup.position.y = 2.22 + Math.sin(t * 1.1) * 0.05;
+
+  // Staggered bar extrusion with dramatic collapse feel
+  bars.forEach((b, idx) => {
+    const start = 0.5 + idx * 0.85;
+    const grow = easeOutCubic(clamp((t - start) / 1.15, 0, 1));
+    const h = Math.max(0.05, b.spec.targetH * grow);
+    b.mesh.scale.y = h;
+    b.cap.position.y = 0.26 + h + 0.03;
+  });
+
+  // Drifting dust motes
+  const arr = dustGeo.attributes.position.array;
+  for (let i = 0; i < dustCount; i++) {
+    const d = dustBase[i];
+    arr[i * 3] = d.x + Math.sin(t * d.spd + d.ph) * 0.18;
+    arr[i * 3 + 1] = d.y + Math.cos(t * d.spd * 0.7 + d.ph) * 0.14;
+  }
+  dustGeo.attributes.position.needsUpdate = true;
+
+  // Render full PBR 3D scene onto stage canvas
+  world.renderToStage(stage, { bgTop: "#0B0E14", bgBottom: "#171C26" });
+
+  // World-locked 3D floating labels projecting onto exact monolith caps
+  if (t > 1.8) {
+    const peakPt = world.projectWorldToStage(stage, new THREE.Vector3(1.65, bars[1].cap.position.y + 0.45, 0.35));
+    if (peakPt.visible) {
+      const a = clamp((t - 1.8) / 0.5, 0, 1) * (t > 8.6 ? 0.55 : 1);
+      ctx.save();
+      ctx.globalAlpha = a;
+      stage.drawText("$1.2B", peakPt.x, peakPt.y, {
+        size: 46, weight: 800, color: "#F5B700", align: "center", baseline: "bottom",
+        family: "'Inter', 'Helvetica Neue', sans-serif",
+      });
+      stage.drawText("2023 PEAK", peakPt.x, peakPt.y + 6, {
+        size: 16, weight: 600, color: "#CBD5E1", align: "center", baseline: "top",
+        family: "'Courier New', monospace",
+      });
+      ctx.restore();
+    }
+  }
+  if (t > 4.2) {
+    const dropPt = world.projectWorldToStage(stage, new THREE.Vector3(4.25, bars[3].cap.position.y + 0.45, 0.35));
+    if (dropPt.visible) {
+      const a = clamp((t - 4.2) / 0.5, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = a;
+      stage.drawText("−76%", dropPt.x, dropPt.y, {
+        size: 48, weight: 800, color: "#F43F5E", align: "center", baseline: "bottom",
+        family: "'Inter', 'Helvetica Neue', sans-serif",
+      });
+      stage.drawText("2025–26 EST.", dropPt.x, dropPt.y + 6, {
+        size: 16, weight: 600, color: "#FDA4AF", align: "center", baseline: "top",
+        family: "'Courier New', monospace",
+      });
+      ctx.restore();
+    }
+  }
+
+  // Subtle editorial headline layer (zero boxes, cinema typography)
+  const titleAlpha = t < 3.4 ? clamp(t / 0.6, 0, 1) : clamp(1 - (t - 3.4) / 0.5, 0, 1);
+  if (titleAlpha > 0.01) {
+    drawMonumentType(stage, {
+      text: "Not the drama.",
+      subtext: "STRANGER EXPLAINS  //  CASE #001  •  UK COMPANIES HOUSE AUDIT",
+      x: 88, y: 42, size: 64, subSize: 18,
+      serif: true, italic: true,
+      color: "#F3EFE6", subColor: "#F5B700", alpha: titleAlpha,
+    });
+  }
+
+  const endAlpha = clamp((t - 8.8) / 0.7, 0, 1);
+  if (endAlpha > 0.01) {
+    drawMonumentType(stage, {
+      text: "Hype fades. Math stays.",
+      subtext: "@STRANGEREXPLAINS  •  ACES-FILMIC 3D DOCUMENTARY ENGINE",
+      x: W * 0.5, y: H - 180, size: 68, subSize: 19,
+      serif: true, align: "center",
+      color: "#F8FAFC", subColor: "#CBD5E1", alpha: endAlpha,
+    });
+  }
+
+  drawCinemaPost(ctx, W, H, t);
+};
+
+stage.render(0);
+window.stage = stage;
+window.DUR = DUR;
+window.seekTo = (t) => stage.render(clamp(t, 0, DUR));
+window.READY = true;
+</script>
+</body>
+</html>

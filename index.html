@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slayers Canvas — Video Editing &amp; Caption Style Library</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f5b700'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial Black,sans-serif' font-size='28' fill='%23111318'%3ESC%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">SC</span>
+        <div>
+          <h1>Slayers Canvas</h1>
+          <p class="subtitle">Pick a style, inspect it live, copy its name back to Jarvis.</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="stat-pill" id="totalCountPill">Loading…</span>
+        <button class="theme-btn" id="themeToggle" type="button" title="Toggle light or dark canvas">
+          <span id="themeIcon">☀</span>
+          <span id="themeLabel">Light Canvas</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="filter-bar" aria-label="Style filters">
+    <div class="filter-inner">
+      <div class="tabs" id="tabs" role="tablist">
+        <button class="tab active" data-tab="all" role="tab" aria-selected="true">All Today</button>
+        <button class="tab" data-tab="featured" role="tab" aria-selected="false">Skills &amp; Demos</button>
+        <button class="tab" data-tab="captions" role="tab" aria-selected="false">Captions (Blank Canvas)</button>
+        <button class="tab" data-tab="explainer" role="tab" aria-selected="false">Explainer Pack (133)</button>
+        <button class="tab" data-tab="lemo" role="tab" aria-selected="false">Lemo-Opuscar (99)</button>
+        <button class="tab" data-tab="anidoodle" role="tab" aria-selected="false">Anidoodle (32)</button>
+        <button class="tab" data-tab="existing" role="tab" aria-selected="false">Existing &amp; Channels (14)</button>
+      </div>
+      <div class="search-wrap">
+        <input id="searchInput" type="search" placeholder="Search styles (halftone, map, 3d, bold, minecraft…)" autocomplete="off" />
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section id="sectionBanner" class="section-banner"></section>
+    <section id="grid" class="grid" aria-live="polite"></section>
+    <section id="queuePanel" class="queue-panel" hidden></section>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" id="modalClose" type="button" aria-label="Close">×</button>
+      <div class="modal-media" id="modalMedia"></div>
+      <div class="modal-body">
+        <div class="modal-meta" id="modalMeta"></div>
+        <h2 id="modalTitle"></h2>
+        <p id="modalDesc" class="modal-desc"></p>
+        <div class="modal-extra" id="modalExtra"></div>
+        <div class="prompt-box">
+          <span class="prompt-label">How to ask Jarvis</span>
+          <code id="modalPrompt"></code>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-primary" id="copySlugBtn" type="button">Copy Style Name</button>
+          <button class="btn-secondary" id="copyPromptBtn" type="button">Copy Prompt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <footer class="footer">
+    <span><strong>Slayers Canvas</strong> · Complete Library (Today's Skills + 10 Live Captions + 133 Explainer + 99 Lemo-Opuscar + 32 Anidoodle + 14 Existing/Channels)</span>
+    <span class="mono">Local Studio Library · Zero API Cost</span>
+  </footer>
+
+  <script src="explainer_catalog.js"></script>
+  <script src="lemo_catalog.js"></script>
+  <script src="anidoodle_catalog.js"></script>
+  <script src="existing_catalog.js"></script>
+  <script src="captions_demo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

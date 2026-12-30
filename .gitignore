@@ -1,0 +1,6 @@
+# Exclude local generator scripts & old flat backup
+*.py
+media/generated/stranger-explains-flat-old.mp4
+.vercel
+.DS_Store
+Thumbs.db
