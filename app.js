@@ -264,7 +264,8 @@
   const lemos = window.LEMO_STYLES || [];
   const anidoodles = window.ANIDOODLE_STYLES || [];
   const existing = window.EXISTING_STYLES || [];
-  const allSearchPool = [...captions, ...FEATURED_ITEMS, ...existing, ...lemos, ...anidoodles, ...explainers];
+  const inspiring = window.INSPIRING_FRAMES_STYLES || [];
+  const allSearchPool = [...inspiring, ...captions, ...FEATURED_ITEMS, ...existing, ...lemos, ...anidoodles, ...explainers];
   let activeTab = "all";
   let query = "";
 
@@ -312,7 +313,8 @@
     if (activeTab === "lemo") return lemos;
     if (activeTab === "anidoodle") return anidoodles;
     if (activeTab === "existing") return existing;
-    if (activeTab === "all") return [...captions, ...FEATURED_ITEMS, ...existing.slice(0, 9), ...lemos.slice(0, 12), ...anidoodles.slice(0, 12)];
+    if (activeTab === "inspiring") return inspiring;
+    if (activeTab === "all") return [...inspiring.slice(0, 2), ...captions, ...FEATURED_ITEMS, ...existing.slice(0, 9), ...lemos.slice(0, 12), ...anidoodles.slice(0, 12)];
     return [];
   }
 
@@ -393,6 +395,7 @@
       lemo: ["Lemo-Opuscar — 99 Code-Rendered Film Styles", `${items.length} real rendered posters`],
       anidoodle: ["Anidoodle — 32 Hand-Crafted Mark-Making Styles", `${items.length} real art plates`],
       existing: ["Existing Channel Renders, Films & Studio Pipelines", `${items.length} items`],
+      inspiring: ["Inspiring Frames (@inspiringframes) — 7 Reference Styles", `${items.filter((i) => i.mediaType === "video").length} live 10s proofs · ${items.length} total`],
     };
     const [h, sub] = titles[activeTab] || ["Styles", `${items.length}`];
     banner.innerHTML = `<h2>${h}</h2><span>${sub}</span>`;
@@ -412,7 +415,7 @@
       if (item.html) {
         mediaInner = item.html;
       } else if (item.mediaType === "video") {
-        mediaInner = `<video src="${item.media}" autoplay loop muted playsinline preload="metadata"></video><span class="media-pill">MP4 · 12s</span>`;
+        mediaInner = `<video src="${item.media}" autoplay loop muted playsinline preload="metadata"></video><span class="media-pill">${item.mediaPill || "MP4 · 12s"}</span>`;
       } else if (item.media) {
         mediaInner = `<img src="${item.media}" alt="${item.name}" loading="lazy" /><span class="media-pill">${item.media.endsWith(".gif") ? "GIF" : "PREVIEW"}</span>`;
       } else {
